@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amigo Secreto — Sorteio sem Spoilers</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Configuração Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        pine: {
+                            50: '#f2f7f4',
+                            100: '#dfede5',
+                            700: '#1d4d3a',
+                            800: '#143628',
+                            900: '#0d261c',
+                        },
+                        crimson: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            600: '#b91c1c',
+                            700: '#991b1b',
+                        },
+                        gold: {
+                            100: '#f9f1dc',
+                            400: '#d8b25c',
+                            500: '#c89b3c',
+                            600: '#a87d28',
+                        },
+                        cream: '#faf8f5',
+                        whatsapp: '#25D366',
+                        whatsappDark: '#128C7E',
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -10px rgba(20, 54, 40, 0.08)',
+                        'card': '0 4px 20px -2px rgba(20, 54, 40, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: linear-gradient(180deg, #0a1929 0%, #0f2922 50%, #0b1f1a 100%);
+            background-attachment: fixed;
+            color: #1f2937;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Animação suave do presente */
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1.5deg); }
+        }
+        .animate-gift {
+            animation: gentleFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.88) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Animações Natalícias: Pai Natal a acenar & Luzes da Árvore */
+        @keyframes santaWave {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-18deg); }
+        }
+        .santa-arm {
+            transform-origin: 72px 62px;
+            animation: santaWave 2.2s ease-in-out infinite;
+        }
+
+        @keyframes twinkleA {
+            0%, 100% { opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
+            50% { opacity: 0.3; filter: none; }
+        }
+        @keyframes twinkleB {
+            0%, 100% { opacity: 0.3; filter: none; }
+            50% { opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
+        }
+        @keyframes starGlow {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px #facc15); }
+            50% { transform: scale(1.1); filter: drop-shadow(0 0 10px #fde047); }
+        }
+        .light-a { animation: twinkleA 1.6s ease-in-out infinite; }
+        .light-b { animation: twinkleB 1.6s ease-in-out infinite; }
+        .tree-star {
+            transform-origin: 50px 14px;
+            animation: starGlow 2.4s ease-in-out infinite;
+        }
+
+        /* Canvas de neve fixo em toda a página sem bloquear cliques */
+        #snow-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        /* Canvas de confetis sobreposto sem bloquear cliques */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-pine-100 selection:text-pine-900">
+
+    <!-- Canvas para Neve a Cair -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Botão discreto para Ligar/Desligar a Neve -->
+    <button id="btn-toggle-snow" onclick="toggleSnow()" title="Ligar/Desligar neve" class="fixed top-3 right-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white text-xs font-medium shadow-md transition-all">
+        <span aria-hidden="true">❄️</span>
+        <span id="snow-btn-label" class="hidden sm:inline">Neve: On</span>
+    </button>
+
+    <!-- Canvas para Confetis -->
+    <canvas id="confetti-canvas" class="hidden"></canvas>
+
+    <!-- Toast de Notificações (Substitui alert) -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+    <!-- ========================================================= -->
+    <!-- ECRÃ 1: REVELAÇÃO DO AMIGO SECRETO (LINK CODIFICADO)      -->
+    <!-- ========================================================= -->
+    <main id="reveal-view" class="hidden flex-1 flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+        <div class="w-full max-w-md mx-auto relative z-10">
+            <!-- Mini Cena Natalícia no Topo da Revelação -->
+            <div class="flex items-end justify-center gap-6 mb-3" aria-hidden="true">
+                <!-- Pai Natal Compacto -->
+                <svg class="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-lg" viewBox="0 0 100 100" fill="none">
+                    <!-- Corpo -->
+                    <rect x="26" y="54" width="48" height="36" rx="16" fill="#dc2626"/>
+                    <rect x="46" y="54" width="8" height="36" fill="#ffffff"/>
+                    <!-- Cinto -->
+                    <rect x="26" y="72" width="48" height="7" fill="#1f2937"/>
+                    <rect x="44" y="70" width="12" height="11" rx="2" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>
+                    <!-- Braço Esquerdo -->
+                    <path d="M28 60 C18 64, 16 74, 22 78" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+                    <circle cx="21" cy="79" r="5" fill="#1f2937"/>
+                    <!-- Braço Direito a Acenar -->
+                    <g class="santa-arm">
+                        <path d="M72 62 C82 54, 86 44, 84 36" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+                        <circle cx="84" cy="34" r="5" fill="#1f2937"/>
+                    </g>
+                    <!-- Cabeça -->
+                    <circle cx="50" cy="40" r="16" fill="#fed7aa"/>
+                    <!-- Bochechas -->
+                    <circle cx="41" cy="42" r="2.8" fill="#fca5a5" opacity="0.8"/>
+                    <circle cx="59" cy="42" r="2.8" fill="#fca5a5" opacity="0.8"/>
+                    <!-- Olhos -->
+                    <circle cx="44" cy="37" r="2" fill="#1f2937"/>
+                    <circle cx="56" cy="37" r="2" fill="#1f2937"/>
+                    <!-- Barba -->
+                    <path d="M34 42 C34 58, 66 58, 66 42 C60 46, 40 46, 34 42 Z" fill="#ffffff"/>
+                    <path d="M42 46 Q50 51 58 46" stroke="#e5e7eb" stroke-width="1.5" fill="none"/>
+                    <!-- Nariz -->
+                    <circle cx="50" cy="41" r="2.5" fill="#f87171"/>
+                    <!-- Gorro -->
+                    <path d="M33 30 C35 12, 65 10, 74 24 L66 30 Z" fill="#dc2626"/>
+                    <rect x="31" y="27" width="38" height="7" rx="3.5" fill="#ffffff"/>
+                    <circle cx="75" cy="24" r="5" fill="#ffffff"/>
+                </svg>
+
+                <!-- Árvore de Natal Compacta -->
+                <svg class="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-lg" viewBox="0 0 100 100" fill="none">
+                    <!-- Tronco -->
+                    <rect x="43" y="80" width="14" height="14" rx="2" fill="#78350f"/>
+                    <!-- Camadas do Pinheiro -->
+                    <polygon points="50,20 22,52 78,52" fill="#15803d"/>
+                    <polygon points="50,34 18,68 82,68" fill="#166534"/>
+                    <polygon points="50,48 14,84 86,84" fill="#14532d"/>
+                    <!-- Estrela -->
+                    <g class="tree-star">
+                        <polygon points="50,6 53,13 60,13 54,17 56,24 50,20 44,24 46,17 40,13 47,13" fill="#facc15"/>
+                    </g>
+                    <!-- Bolas e Luzinhas -->
+                    <circle cx="42" cy="42" r="3" fill="#ef4444" class="light-a"/>
+                    <circle cx="58" cy="46" r="3" fill="#facc15" class="light-b"/>
+                    <circle cx="36" cy="60" r="3.2" fill="#38bdf8" class="light-b"/>
+                    <circle cx="52" cy="58" r="3.2" fill="#f43f5e" class="light-a"/>
+                    <circle cx="65" cy="62" r="3" fill="#fde047" class="light-a"/>
+                    <circle cx="30" cy="76" r="3.5" fill="#facc15" class="light-a"/>
+                    <circle cx="48" cy="74" r="3.5" fill="#ef4444" class="light-b"/>
+                    <circle cx="68" cy="77" r="3.5" fill="#38bdf8" class="light-b"/>
+                </svg>
+            </div>
+
+            <!-- Banner de Pré-visualização (apenas visível no modo de teste) -->
+            <div id="preview-banner" class="hidden mb-4 bg-gold-100 border border-gold-400 text-pine-900 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 shadow-sm">
+                <span>Modo de pré-visualização (exemplo fictício)</span>
+                <button onclick="exitRevealMode()" class="underline font-bold text-pine-800 hover:text-crimson-600 shrink-0">Sair</button>
+            </div>
+
+            <!-- Cartão Principal de Revelação -->
+            <div class="bg-white rounded-3xl shadow-soft border border-stone-200/80 overflow-hidden">
+                <!-- Cabeçalho do Cartão -->
+                <div class="bg-pine-800 text-white px-6 py-7 text-center relative">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-gold-400 text-xs font-semibold tracking-wide uppercase mb-3">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        <span id="rev-event-name">Amigo Secreto</span>
+                    </div>
+                    <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+                        Olá, <span id="rev-giver-name" class="text-gold-400">Participante</span>!
+                    </h1>
+                    <p class="text-pine-100/90 text-sm mt-1.5">Foste convidado(a) para o sorteio deste ano.</p>
+                </div>
+
+                <!-- Corpo do Cartão -->
+                <div class="p-6 sm:p-8 text-center">
+                    <!-- Detalhes do Evento (Orçamento / Data) -->
+                    <div id="rev-details-box" class="hidden mb-6 bg-cream rounded-2xl p-4 border border-stone-200/70 text-left space-y-2 text-sm">
+                        <div id="rev-budget-row" class="hidden flex items-center gap-2.5 text-stone-700">
+                            <span class="w-7 h-7 rounded-xl bg-gold-100 text-gold-600 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </span>
+                            <div>
+                                <span class="text-xs text-stone-500 block leading-none">Orçamento sugerido</span>
+                                <strong id="rev-budget" class="text-stone-800 font-semibold"></strong>
+                            </div>
+                        </div>
+                        <div id="rev-notes-row" class="hidden flex items-center gap-2.5 text-stone-700">
+                            <span class="w-7 h-7 rounded-xl bg-pine-100 text-pine-800 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            </span>
+                            <div>
+                                <span class="text-xs text-stone-500 block leading-none">Data / Notas</span>
+                                <strong id="rev-notes" class="text-stone-800 font-semibold"></strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estado 1: Presente Fechado -->
+                    <div id="rev-closed-state" class="py-4">
+                        <div class="w-24 h-24 mx-auto mb-5 rounded-3xl bg-crimson-50 border border-crimson-100 flex items-center justify-center animate-gift shadow-sm">
+                            <!-- Ícone de Presente SVG -->
+                            <svg class="w-12 h-12 text-crimson-600" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+                            </svg>
+                        </div>
+                        <p class="text-stone-600 text-sm mb-6">
+                            Certifica-te de que ninguém está a espreitar para o teu ecrã antes de abrir!
+                        </p>
+                        <button id="btn-open-gift" onclick="revealSecretFriend()" class="w-full py-4 px-6 rounded-2xl bg-crimson-600 hover:bg-crimson-700 active:scale-[0.98] text-white font-semibold text-base shadow-lg shadow-crimson-600/25 transition-all flex items-center justify-center gap-2">
+                            <span>Abrir e Revelar o meu Amigo Secreto</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Estado 2: Presente Aberto (Revelado) -->
+                    <div id="rev-opened-state" class="hidden py-3 animate-pop">
+                        <p class="text-xs font-bold uppercase tracking-widest text-pine-700 mb-2">O teu Amigo Secreto é:</p>
+                        <div class="my-4 p-6 rounded-2xl bg-gradient-to-br from-pine-800 to-pine-900 text-white shadow-lg border border-gold-500/30 relative overflow-hidden">
+                            <div class="absolute -right-4 -top-4 w-16 h-16 bg-gold-500/20 rounded-full blur-xl"></div>
+                            <h2 id="rev-receiver-name" class="font-serif text-3xl sm:text-4xl font-bold text-gold-400 break-words">
+                                Nome
+                            </h2>
+                        </div>
+                        <div class="mt-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs sm:text-sm flex items-start gap-2.5 text-left">
+                            <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                            <span><strong>Shhh! Guarda segredo.</strong> Não partilhes este ecrã nem o teu link com mais ninguém.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botão discreto no fundo -->
+            <div class="mt-6 text-center">
+                <button onclick="exitRevealMode()" class="text-xs sm:text-sm text-pine-100/80 hover:text-white font-medium transition-colors inline-flex items-center gap-1.5 py-2 px-3 rounded-xl hover:bg-white/10">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                    <span>Organizar o meu próprio Amigo Secreto</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- ECRÃ 2: ORGANIZADOR (CONFIGURAÇÃO E ENVIO)                -->
+    <!-- ========================================================= -->
+    <div id="organizer-view" class="flex-1 flex flex-col relative z-10">
+        <!-- Cabeçalho Natalício com Pai Natal e Árvore de Natal -->
+        <header class="bg-gradient-to-b from-pine-900/90 to-pine-800/85 backdrop-blur-sm text-white pt-10 pb-12 px-4 sm:px-6 rounded-b-[2.5rem] shadow-lg border-b border-white/10 relative overflow-hidden">
+            <div class="max-w-3xl mx-auto relative z-10">
+                <!-- Cena do Topo: Pai Natal (Esq) + Título (Centro) + Árvore de Natal (Dir) -->
+                <div class="flex items-center justify-between gap-2 sm:gap-5">
+                    <!-- Boneco do Pai Natal (Esquerda) -->
+                    <div class="shrink-0" aria-hidden="true">
+                        <svg class="w-20 h-20 sm:w-28 sm:h-28 drop-shadow-xl" viewBox="0 0 100 100" fill="none">
+                            <!-- Sombra na neve -->
+                            <ellipse cx="50" cy="92" rx="28" ry="4" fill="#000000" opacity="0.25"/>
+                            <!-- Botas -->
+                            <rect x="33" y="83" width="13" height="8" rx="4" fill="#1f2937"/>
+                            <rect x="54" y="83" width="13" height="8" rx="4" fill="#1f2937"/>
+                            <!-- Corpo -->
+                            <rect x="26" y="52" width="48" height="35" rx="16" fill="#dc2626"/>
+                            <rect x="46" y="52" width="8" height="35" fill="#ffffff"/>
+                            <!-- Cinto preto com fivela dourada -->
+                            <rect x="26" y="70" width="48" height="7" fill="#1f2937"/>
+                            <rect x="44" y="68" width="12" height="11" rx="2" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>
+                            <!-- Braço Esquerdo -->
+                            <path d="M28 58 C18 62, 16 72, 22 76" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+                            <circle cx="21" cy="77" r="5" fill="#1f2937"/>
+                            <!-- Braço Direito a Acenar -->
+                            <g class="santa-arm">
+                                <path d="M72 62 C82 54, 86 44, 84 35" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+                                <circle cx="84" cy="33" r="5" fill="#1f2937"/>
+                            </g>
+                            <!-- Cabeça -->
+                            <circle cx="50" cy="39" r="16" fill="#fed7aa"/>
+                            <!-- Bochechas rosadas -->
+                            <circle cx="41" cy="41" r="2.8" fill="#fca5a5" opacity="0.85"/>
+                            <circle cx="59" cy="41" r="2.8" fill="#fca5a5" opacity="0.85"/>
+                            <!-- Olhos sorridentes -->
+                            <circle cx="44" cy="36" r="2" fill="#1f2937"/>
+                            <circle cx="56" cy="36" r="2" fill="#1f2937"/>
+                            <!-- Barba branca fofa -->
+                            <path d="M33 41 C33 58, 67 58, 67 41 C60 45, 40 45, 33 41 Z" fill="#ffffff"/>
+                            <!-- Bigode e sorriso -->
+                            <path d="M41 44 Q46 41 50 44 Q54 41 59 44" stroke="#e5e7eb" stroke-width="2" stroke-linecap="round" fill="none"/>
+                            <!-- Nariz -->
+                            <circle cx="50" cy="40" r="2.5" fill="#f87171"/>
+                            <!-- Gorro vermelho com pompom -->
+                            <path d="M33 29 C35 11, 65 9, 75 23 L66 29 Z" fill="#dc2626"/>
+                            <rect x="31" y="26" width="38" height="7" rx="3.5" fill="#ffffff"/>
+                            <circle cx="76" cy="23" r="5" fill="#ffffff"/>
+                        </svg>
+                    </div>
+
+                    <!-- Título Central -->
+                    <div class="text-center flex-1 min-w-0">
+                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-gold-400 text-[11px] sm:text-xs font-semibold tracking-wide mb-2 border border-gold-400/20">
+                            <span>🎄 100% Sem Spoilers</span>
+                        </div>
+                        <h1 class="font-serif text-2xl sm:text-4xl font-bold tracking-tight leading-tight">Amigo Secreto</h1>
+                        <p class="text-pine-100/85 text-xs sm:text-base mt-1.5 max-w-md mx-auto">
+                            Faz o sorteio de Natal e envia os resultados pelo WhatsApp em segredo.
+                        </p>
+                    </div>
+
+                    <!-- Árvore de Natal (Direita) -->
+                    <div class="shrink-0" aria-hidden="true">
+                        <svg class="w-20 h-20 sm:w-28 sm:h-28 drop-shadow-xl" viewBox="0 0 100 100" fill="none">
+                            <!-- Sombra na neve -->
+                            <ellipse cx="50" cy="92" rx="28" ry="4" fill="#000000" opacity="0.25"/>
+                            <!-- Tronco -->
+                            <rect x="43" y="78" width="14" height="14" rx="2" fill="#78350f"/>
+                            <!-- Pinheiro em 3 camadas -->
+                            <polygon points="50,18 22,50 78,50" fill="#15803d"/>
+                            <polygon points="50,32 18,66 82,66" fill="#166534"/>
+                            <polygon points="50,46 14,82 86,82" fill="#14532d"/>
+                            <!-- Grinalda dourada -->
+                            <path d="M32 45 Q50 52 68 45" stroke="#facc15" stroke-width="1.5" stroke-dasharray="3 3" fill="none" opacity="0.7"/>
+                            <path d="M24 62 Q50 70 76 62" stroke="#facc15" stroke-width="1.5" stroke-dasharray="3 3" fill="none" opacity="0.7"/>
+                            <!-- Estrela dourada no topo -->
+                            <g class="tree-star">
+                                <polygon points="50,5 53,12 60,12 54,16 56,23 50,19 44,23 46,16 40,12 47,12" fill="#facc15"/>
+                            </g>
+                            <!-- Bolas e Luzinhas a piscar em alternância -->
+                            <circle cx="42" cy="40" r="3" fill="#ef4444" class="light-a"/>
+                            <circle cx="58" cy="44" r="3" fill="#facc15" class="light-b"/>
+                            <circle cx="36" cy="58" r="3.2" fill="#38bdf8" class="light-b"/>
+                            <circle cx="52" cy="56" r="3.2" fill="#f43f5e" class="light-a"/>
+                            <circle cx="65" cy="60" r="3" fill="#fde047" class="light-a"/>
+                            <circle cx="29" cy="74" r="3.5" fill="#facc15" class="light-a"/>
+                            <circle cx="48" cy="72" r="3.5" fill="#ef4444" class="light-b"/>
+                            <circle cx="69" cy="75" r="3.5" fill="#38bdf8" class="light-b"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Botão "Tenho um código secreto" centrado abaixo -->
+                <div class="mt-5 flex justify-center">
+                    <button onclick="openCodeModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/15 transition-colors">
+                        <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                        <span>Tenho um código secreto</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Conteúdo Principal -->
+        <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 -mt-6 pb-16 flex-1">
+            
+            <!-- ========================================== -->
+            <!-- FASE A: FORMULÁRIO DE CONFIGURAÇÃO         -->
+            <!-- ========================================== -->
+            <div id="setup-section" class="space-y-6">
+                
+                <!-- 1. Detalhes do Evento -->
+                <section class="bg-white rounded-3xl p-5 sm:p-7 shadow-card border border-stone-200/70">
+                    <div class="flex items-center gap-3 mb-5">
+                        <span class="w-8 h-8 rounded-xl bg-pine-100 text-pine-800 font-bold text-sm flex items-center justify-center">1</span>
+                        <h2 class="font-serif text-xl font-bold text-pine-900">Detalhes do Evento</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label for="event-name" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">Nome do Evento</label>
+                            <input type="text" id="event-name" value="Amigo Secreto de Natal" placeholder="Ex: Amigo Secreto da Família" class="w-full px-4 py-3 rounded-xl bg-cream border border-stone-200 focus:border-pine-700 focus:ring-2 focus:ring-pine-700/15 outline-none transition-all text-sm sm:text-base">
+                        </div>
+                        <div>
+                            <label for="event-budget" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">Orçamento Sugerido (Opcional)</label>
+                            <input type="text" id="event-budget" placeholder="Ex: 20€" class="w-full px-4 py-3 rounded-xl bg-cream border border-stone-200 focus:border-pine-700 focus:ring-2 focus:ring-pine-700/15 outline-none transition-all text-sm sm:text-base">
+                        </div>
+                        <div>
+                            <label for="event-notes" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">Data / Local (Opcional)</label>
+                            <input type="text" id="event-notes" placeholder="Ex: 24 de Dezembro, Jantar" class="w-full px-4 py-3 rounded-xl bg-cream border border-stone-200 focus:border-pine-700 focus:ring-2 focus:ring-pine-700/15 outline-none transition-all text-sm sm:text-base">
+                        </div>
+                    </div>
+
+                    <!-- Campo Avançado Colapsável: URL Base -->
+                    <details class="mt-4 pt-4 border-t border-stone-100 group">
+                        <summary class="text-xs font-semibold text-stone-500 hover:text-pine-800 cursor-pointer flex items-center gap-1.5 select-none list-none">
+                            <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                            <span>Opções avançadas: URL base dos links</span>
+                        </summary>
+                        <div class="mt-3">
+                            <p class="text-xs text-stone-500 mb-2">
+                                Se alojaste este ficheiro num site público (ex: Netlify ou GitHub Pages), o link é detetado automaticamente. Podes alterá-lo aqui se necessário.
+                            </p>
+                            <input type="url" id="base-url" placeholder="https://teusite.netlify.app/" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-stone-200 focus:border-pine-700 outline-none text-xs sm:text-sm font-mono text-stone-700">
+                        </div>
+                    </details>
+                </section>
+
+                <!-- 2. Lista de Participantes -->
+                <section class="bg-white rounded-3xl p-5 sm:p-7 shadow-card border border-stone-200/70">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-pine-100 text-pine-800 font-bold text-sm flex items-center justify-center">2</span>
+                            <h2 class="font-serif text-xl font-bold text-pine-900">Participantes</h2>
+                        </div>
+                        <span id="participant-count" class="px-3 py-1 rounded-full bg-pine-50 text-pine-800 text-xs font-bold border border-pine-100">
+                            0 pessoas
+                        </span>
+                    </div>
+
+                    <!-- Formulário para adicionar participante -->
+                    <form id="add-participant-form" onsubmit="addParticipant(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-5">
+                        <div class="sm:col-span-5">
+                            <input type="text" id="p-name" placeholder="Nome (ex: João Silva)" required class="w-full px-4 py-3 rounded-xl bg-cream border border-stone-200 focus:border-pine-700 focus:ring-2 focus:ring-pine-700/15 outline-none text-sm">
+                        </div>
+                        <div class="sm:col-span-5">
+                            <input type="tel" id="p-phone" placeholder="Telemóvel (ex: 912 345 678)" required class="w-full px-4 py-3 rounded-xl bg-cream border border-stone-200 focus:border-pine-700 focus:ring-2 focus:ring-pine-700/15 outline-none text-sm">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <button type="submit" class="w-full h-full min-h-[46px] px-4 py-3 rounded-xl bg-pine-800 hover:bg-pine-900 active:scale-[0.98] text-white font-semibold text-sm transition-all flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                                <span>Adicionar</span>
+                            </button>
+                        </div>
+                    </form>
+                    <p class="text-xs text-stone-400 -mt-3 mb-4">
+                        Dica: Números portugueses de 9 dígitos começados por 9 recebem automaticamente o indicativo <span class="font-mono text-stone-500">+351</span>.
+                    </p>
+
+                    <!-- Lista de Participantes -->
+                    <div id="participants-list" class="space-y-2">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </section>
+
+                <!-- 3. Restrições / Exclusões (Opcional) -->
+                <section id="restrictions-section" class="bg-white rounded-3xl p-5 sm:p-7 shadow-card border border-stone-200/70">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="w-8 h-8 rounded-xl bg-pine-100 text-pine-800 font-bold text-sm flex items-center justify-center">3</span>
+                        <h2 class="font-serif text-xl font-bold text-pine-900">Restrições <span class="text-sm font-sans font-normal text-stone-400">(Opcional)</span></h2>
+                    </div>
+                    <p class="text-xs sm:text-sm text-stone-500 mb-5">Impede que certas pessoas se tirem umas às outras (ex: casais ou irmãos).</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center mb-3">
+                        <div class="sm:col-span-5">
+                            <select id="res-a" class="w-full px-3.5 py-3 rounded-xl bg-cream border border-stone-200 focus:border-pine-700 outline-none text-sm text-stone-700">
+                                <option value="">Selecionar pessoa A...</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2 text-center text-xs font-semibold text-stone-400 uppercase">
+                            não tira
+                        </div>
+                        <div class="sm:col-span-5">
+                            <select id="res-b" class="w-full px-3.5 py-3 rounded-xl bg-cream border border-stone-200 focus:border-pine-700 outline-none text-sm text-stone-700">
+                                <option value="">Selecionar pessoa B...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-sm text-stone-700">
+                            <input type="checkbox" id="res-mutual" checked class="w-4 h-4 rounded text-pine-800 focus:ring-pine-700 border-stone-300">
+                            <span>Restrição mútua (ex: casais — nenhum tira o outro)</span>
+                        </label>
+                        <button type="button" onclick="addRestriction()" class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-xs sm:text-sm transition-colors shrink-0">
+                            + Adicionar Restrição
+                        </button>
+                    </div>
+
+                    <!-- Lista de Restrições Ativas -->
+                    <div id="restrictions-list" class="space-y-2">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </section>
+
+                <!-- Alerta de Erro de Sorteio -->
+                <div id="draw-error-box" class="hidden p-4 rounded-2xl bg-crimson-50 border border-crimson-200 text-crimson-700 text-sm flex items-start gap-3">
+                    <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span id="draw-error-msg"></span>
+                </div>
+
+                <!-- Botão Principal de Sorteio -->
+                <div class="pt-2">
+                    <button onclick="runSecretDraw()" class="w-full py-4 px-6 rounded-2xl bg-crimson-600 hover:bg-crimson-700 active:scale-[0.99] text-white font-bold text-base sm:text-lg shadow-lg shadow-crimson-600/25 transition-all flex items-center justify-center gap-2.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <span>Fazer Sorteio em Segredo</span>
+                    </button>
+                    <p class="text-center text-xs text-stone-400 mt-3">
+                        Os resultados serão codificados imediatamente. Nem tu vais conseguir ver quem saiu a quem.
+                    </p>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- FASE B: ECRÃ DE ENVIO (100% SEM SPOILERS)  -->
+            <!-- ========================================== -->
+            <div id="results-section" class="hidden space-y-6">
+                
+                <!-- Resumo do Sorteio -->
+                <section class="bg-white rounded-3xl p-5 sm:p-7 shadow-card border border-stone-200/70">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-stone-100">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-pine-700 uppercase tracking-wider mb-1">
+                                <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                <span>Sorteio concluído em segredo</span>
+                            </div>
+                            <h2 id="res-event-title" class="font-serif text-2xl font-bold text-pine-900">Amigo Secreto</h2>
+                            <p id="res-progress-text" class="text-sm text-stone-500 mt-0.5">0 de 0 mensagens enviadas</p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="openPreviewMode()" class="px-3.5 py-2 rounded-xl bg-gold-100 hover:bg-gold-400/30 text-pine-900 font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-gold-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                <span>Pré-visualizar (exemplo)</span>
+                            </button>
+                            <button onclick="openResetModal()" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-crimson-50 hover:text-crimson-700 text-stone-600 font-semibold text-xs sm:text-sm transition-colors">
+                                Fazer Novo Sorteio
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Progresso -->
+                    <div class="mt-4 w-full bg-stone-100 rounded-full h-2 overflow-hidden">
+                        <div id="res-progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+
+                    <!-- Aviso para ficheiro local (file://) -->
+                    <div id="local-file-warning" class="hidden mt-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Estás a abrir esta página localmente. Para que os links funcionem nos telemóveis dos teus amigos, aloja este ficheiro gratuitamente (ex: Netlify Drop) e define o URL nas opções avançadas, ou pede-lhes para colarem o código.</span>
+                    </div>
+                </section>
+
+                <!-- Cartões de Envio por Participante -->
+                <div id="dispatch-list" class="space-y-3.5">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Rodapé -->
+        <footer class="py-6 text-center text-xs text-pine-100/60 border-t border-white/10">
+            <p>Tudo acontece localmente no teu navegador. Privacidade total e sem servidores.</p>
+        </footer>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: INSERIR CÓDIGO SECRETO MANUALMENTE                 -->
+    <!-- ========================================================= -->
+    <div id="code-modal" class="hidden fixed inset-0 z-50 bg-pine-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-serif text-xl font-bold text-pine-900">Abrir Código Secreto</h3>
+                <button onclick="closeCodeModal()" class="p-1.5 rounded-xl text-stone-400 hover:bg-stone-100 hover:text-stone-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-sm text-stone-500 mb-4">Cola aqui o link completo ou apenas o código secreto que recebeste no WhatsApp.</p>
+            <input type="text" id="manual-code-input" placeholder="Ex: #s=... ou código" class="w-full px-4 py-3 rounded-xl bg-cream border border-stone-200 focus:border-pine-700 outline-none text-sm font-mono mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeCodeModal()" class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-sm">Cancelar</button>
+                <button onclick="submitManualCode()" class="px-5 py-2.5 rounded-xl bg-pine-800 hover:bg-pine-900 text-white font-semibold text-sm">Revelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: CONFIRMAR NOVO SORTEIO                             -->
+    <!-- ========================================================= -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-pine-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop">
+            <h3 class="font-serif text-xl font-bold text-pine-900 mb-2">Fazer um novo sorteio?</h3>
+            <p class="text-sm text-stone-600 mb-6">
+                Isto vai apagar o sorteio atual e o estado de envios. A lista de participantes e restrições será mantida para facilitar um novo sorteio.
+            </p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-sm">Cancelar</button>
+                <button onclick="confirmResetDraw()" class="px-5 py-2.5 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white font-semibold text-sm">Sim, novo sorteio</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LÓGICA JAVASCRIPT                                         -->
+    <!-- ========================================================= -->
+    <script>
+        // ==========================================
+        // 1. ESTADO GLOBAL & PERSISTÊNCIA
+        // ==========================================
+        const STORAGE_KEY = 'amigo_secreto_pt_v1';
+        const XOR_KEY = 'NatalPT2026!AmigoSecreto#SemSpoilers';
+
+        let state = {
+            event: {
+                name: 'Amigo Secreto de Natal',
+                budget: '',
+                notes: '',
+                baseUrl: ''
+            },
+            participants: [], // { id, name, phone, formattedPhone }
+            restrictions: [], // { fromId, toId }
+            draw: null // null ou array de { id, name, phone, formattedPhone, code, sent }
+        };
+
+        // ==========================================
+        // 2. CODIFICAÇÃO / OFUSCAÇÃO (SEM SPOILERS)
+        // JSON -> UTF-8 -> XOR -> Base64 URL-Safe
+        // ==========================================
+        function encodeSecretPayload(obj) {
+            const jsonStr = JSON.stringify(obj);
+            const utf8Bytes = new TextEncoder().encode(jsonStr);
+            const keyBytes = new TextEncoder().encode(XOR_KEY);
+            const xored = new Uint8Array(utf8Bytes.length);
+
+            for (let i = 0; i < utf8Bytes.length; i++) {
+                xored[i] = utf8Bytes[i] ^ keyBytes[i % keyBytes.length];
+            }
+
+            let binary = '';
+            for (let i = 0; i < xored.length; i++) {
+                binary += String.fromCharCode(xored[i]);
+            }
+
+            return btoa(binary)
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+        }
+
+        function decodeSecretPayload(encodedStr) {
+            try {
+                let b64 = encodedStr.trim().replace(/-/g, '+').replace(/_/g, '/');
+                while (b64.length % 4) b64 += '=';
+
+                const binary = atob(b64);
+                const xored = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    xored[i] = binary.charCodeAt(i);
+                }
+
+                const keyBytes = new TextEncoder().encode(XOR_KEY);
+                const utf8Bytes = new Uint8Array(xored.length);
+                for (let i = 0; i < xored.length; i++) {
+                    utf8Bytes[i] = xored[i] ^ keyBytes[i % keyBytes.length];
+                }
+
+                const jsonStr = new TextDecoder().decode(utf8Bytes);
+                const data = JSON.parse(jsonStr);
+                if (!data || !data.g || !data.r) return null;
+                return data;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // ==========================================
+        // 3. INICIALIZAÇÃO & DETEÇÃO DE LINK SECRETO
+        // ==========================================
+        function getCleanCurrentUrl() {
+            return window.location.href.split('#')[0].split('?')[0];
+        }
+
+        function checkUrlForSecret() {
+            const hash = window.location.hash;
+            const searchParams = new URLSearchParams(window.location.search);
+            let secretCode = null;
+
+            if (hash && hash.includes('s=')) {
+                const match = hash.match(/s=([^&]+)/);
+                if (match) secretCode = decodeURIComponent(match[1]);
+            } else if (searchParams.has('s')) {
+                secretCode = searchParams.get('s');
+            }
+
+            if (secretCode) {
+                const payload = decodeSecretPayload(secretCode);
+                if (payload) {
+                    showRevealView(payload, false);
+                    return true;
+                } else {
+                    showToast('O link secreto parece estar inválido ou corrompido.', 'error');
+                }
+            }
+            return false;
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {
+                console.error('Erro ao ler localStorage:', e);
+            }
+
+            // Preencher campos do formulário
+            document.getElementById('event-name').value = state.event.name || 'Amigo Secreto de Natal';
+            document.getElementById('event-budget').value = state.event.budget || '';
+            document.getElementById('event-notes').value = state.event.notes || '';
+            document.getElementById('base-url').value = state.event.baseUrl || getCleanCurrentUrl();
+
+            // Listeners para guardar alterações do evento
+            ['event-name', 'event-budget', 'event-notes', 'base-url'].forEach(id => {
+                document.getElementById(id).addEventListener('input', () => {
+                    state.event.name = document.getElementById('event-name').value.trim();
+                    state.event.budget = document.getElementById('event-budget').value.trim();
+                    state.event.notes = document.getElementById('event-notes').value.trim();
+                    state.event.baseUrl = document.getElementById('base-url').value.trim();
+                    saveState();
+                });
+            });
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Erro ao guardar localStorage:', e);
+            }
+        }
+
+        // ==========================================
+        // 4. GESTÃO DE PARTICIPANTES & TELEMÓVEIS
+        // ==========================================
+        function normalizePhone(raw) {
+            let cleaned = raw.replace(/[^\d+]/g, '');
+            if (cleaned.startsWith('00')) {
+                cleaned = '+' + cleaned.slice(2);
+            }
+            const digitsOnly = cleaned.replace(/\D/g, '');
+
+            // Regra PT-PT: 9 dígitos começados por 9 -> adicionar +351
+            if (!cleaned.startsWith('+') && digitsOnly.length === 9 && digitsOnly.startsWith('9')) {
+                return {
+                    waNumber: '351' + digitsOnly,
+                    display: `+351 ${digitsOnly.slice(0, 3)} ${digitsOnly.slice(3, 6)} ${digitsOnly.slice(6)}`
+                };
+            }
+
+            // Se já tiver 351 + 9 dígitos
+            if (digitsOnly.length === 12 && digitsOnly.startsWith('351')) {
+                const local = digitsOnly.slice(3);
+                return {
+                    waNumber: digitsOnly,
+                    display: `+351 ${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`
+                };
+            }
+
+            // Qualquer outro formato internacional
+            return {
+                waNumber: digitsOnly,
+                display: cleaned.startsWith('+') ? cleaned : '+' + digitsOnly
+            };
+        }
+
+        function addParticipant(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('p-name');
+            const phoneInput = document.getElementById('p-phone');
+
+            const name = nameInput.value.trim();
+            const rawPhone = phoneInput.value.trim();
+
+            if (!name || !rawPhone) return;
+
+            const normalized = normalizePhone(rawPhone);
+            if (normalized.waNumber.length < 7) {
+                showToast('Por favor, introduz um número de telemóvel válido.', 'error');
+                return;
+            }
+
+            // Verificar duplicados de nome
+            if (state.participants.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+                showToast('Já existe um participante com esse nome.', 'error');
+                return;
+            }
+
+            state.participants.push({
+                id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name,
+                phone: normalized.waNumber,
+                formattedPhone: normalized.display
+            });
+
+            nameInput.value = '';
+            phoneInput.value = '';
+            nameInput.focus();
+
+            hideDrawError();
+            saveState();
+            renderSetup();
+        }
+
+        function removeParticipant(id) {
+            state.participants = state.participants.filter(p => p.id !== id);
+            state.restrictions = state.restrictions.filter(r => r.fromId !== id && r.toId !== id);
+            hideDrawError();
+            saveState();
+            renderSetup();
+        }
+
+        // ==========================================
+        // 5. GESTÃO DE RESTRIÇÕES
+        // ==========================================
+        function addRestriction() {
+            const fromId = document.getElementById('res-a').value;
+            const toId = document.getElementById('res-b').value;
+            const isMutual = document.getElementById('res-mutual').checked;
+
+            if (!fromId || !toId) {
+                showToast('Seleciona duas pessoas para criar uma restrição.', 'error');
+                return;
+            }
+            if (fromId === toId) {
+                showToast('Ninguém se pode tirar a si próprio por defeito!', 'info');
+                return;
+            }
+
+            const addSingle = (a, b) => {
+                const exists = state.restrictions.some(r => r.fromId === a && r.toId === b);
+                if (!exists) state.restrictions.push({ fromId: a, toId: b });
+            };
+
+            addSingle(fromId, toId);
+            if (isMutual) addSingle(toId, fromId);
+
+            document.getElementById('res-a').value = '';
+            document.getElementById('res-b').value = '';
+            hideDrawError();
+            saveState();
+            renderSetup();
+        }
+
+        function removeRestriction(index) {
+            state.restrictions.splice(index, 1);
+            hideDrawError();
+            saveState();
+            renderSetup();
+        }
+
+        // ==========================================
+        // 6. ALGORITMO DE SORTEIO (BACKTRACKING)
+        // ==========================================
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function solveSecretSanta(participants, restrictions) {
+            const n = participants.length;
+            const forbidden = new Map();
+            participants.forEach(p => forbidden.set(p.id, new Set([p.id])));
+            restrictions.forEach(r => {
+                if (forbidden.has(r.fromId)) forbidden.get(r.fromId).add(r.toId);
+            });
+
+            // Ordenar participantes pelos mais restritos primeiro (heurística MRV) para rapidez
+            const givers = shuffleArray(participants).sort((a, b) => {
+                return forbidden.get(b.id).size - forbidden.get(a.id).size;
+            });
+
+            const assignment = new Map();
+            const usedReceivers = new Set();
+
+            function backtrack(index) {
+                if (index === n) return true;
+
+                const giver = givers[index];
+                const giverForbidden = forbidden.get(giver.id);
+
+                // Candidatos válidos baralhados aleatoriamente
+                const candidates = shuffleArray(
+                    participants.filter(p => !usedReceivers.has(p.id) && !giverForbidden.has(p.id))
+                );
+
+                for (const candidate of candidates) {
+                    assignment.set(giver.id, candidate);
+                    usedReceivers.add(candidate.id);
+
+                    if (backtrack(index + 1)) return true;
+
+                    assignment.delete(giver.id);
+                    usedReceivers.delete(candidate.id);
+                }
+                return false;
+            }
+
+            if (backtrack(0)) {
+                return assignment;
+            }
+            return null;
+        }
+
+        function runSecretDraw() {
+            hideDrawError();
+
+            if (state.participants.length < 3) {
+                showDrawError('Precisas de pelo menos 3 participantes para fazer um sorteio de Amigo Secreto.');
+                return;
+            }
+
+            // Sincronizar campos do evento
+            state.event.name = document.getElementById('event-name').value.trim() || 'Amigo Secreto';
+            state.event.budget = document.getElementById('event-budget').value.trim();
+            state.event.notes = document.getElementById('event-notes').value.trim();
+            state.event.baseUrl = document.getElementById('base-url').value.trim() || getCleanCurrentUrl();
+
+            const assignment = solveSecretSanta(state.participants, state.restrictions);
+
+            if (!assignment) {
+                showDrawError('Não foi possível fazer o sorteio com as restrições atuais. Por favor, remove algumas restrições e tenta novamente.');
+                return;
+            }
+
+            // Codificar imediatamente cada resultado sem guardar o destinatário em texto limpo
+            state.draw = state.participants.map(giver => {
+                const receiver = assignment.get(giver.id);
+                const payload = {
+                    g: giver.name,
+                    r: receiver.name,
+                    e: state.event.name,
+                    b: state.event.budget,
+                    n: state.event.notes
+                };
+                return {
+                    id: giver.id,
+                    name: giver.name,
+                    phone: giver.phone,
+                    formattedPhone: giver.formattedPhone,
+                    code: encodeSecretPayload(payload),
+                    sent: false
+                };
+            });
+
+            saveState();
+            renderView();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('Sorteio realizado com sucesso e em segredo!', 'success');
+        }
+
+        // ==========================================
+        // 7. GERAÇÃO DE LINKS & MENSAGENS WHATSAPP
+        // ==========================================
+        function getSecretLink(code) {
+            const base = (state.event.baseUrl || getCleanCurrentUrl()).split('#')[0].split('?')[0];
+            return `${base}#s=${code}`;
+        }
+
+        function buildWhatsAppMessage(item) {
+            const link = getSecretLink(item.code);
+            let msg = `Olá ${item.name}! 🎁\n\n`;
+            msg += `O sorteio do *${state.event.name || 'Amigo Secreto'}* já foi feito!\n`;
+            if (state.event.budget) msg += `💰 Orçamento sugerido: ${state.event.budget}\n`;
+            if (state.event.notes) msg += `📅 Info: ${state.event.notes}\n`;
+            msg += `\nAbre o teu link secreto para descobrires quem te calhou (não partilhes com ninguém!):\n${link}`;
+            return msg;
+        }
+
+        function sendWhatsApp(index) {
+            const item = state.draw[index];
+            const msg = buildWhatsAppMessage(item);
+            const url = `https://wa.me/${item.phone}?text=${encodeURIComponent(msg)}`;
+
+            // Marcar como enviado automaticamente
+            item.sent = true;
+            saveState();
+            renderResults();
+
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        function toggleSentStatus(index) {
+            state.draw[index].sent = !state.draw[index].sent;
+            saveState();
+            renderResults();
+        }
+
+        function copyTextToClipboard(text, btnElement, originalLabel) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                btnElement.innerText = 'Copiado ✓';
+                setTimeout(() => { btnElement.innerText = originalLabel; }, 2000);
+            } catch (err) {
+                showToast('Não foi possível copiar automaticamente.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copySecretLink(index, btn) {
+            const link = getSecretLink(state.draw[index].code);
+            copyTextToClipboard(link, btn, 'Copiar Link');
+        }
+
+        function copyFullMessage(index, btn) {
+            const msg = buildWhatsAppMessage(state.draw[index]);
+            copyTextToClipboard(msg, btn, 'Copiar Mensagem');
+        }
+
+        // ==========================================
+        // 8. RENDERIZAÇÃO DA INTERFACE
+        // ==========================================
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function renderView() {
+            if (state.draw && state.draw.length > 0) {
+                document.getElementById('setup-section').classList.add('hidden');
+                document.getElementById('results-section').classList.remove('hidden');
+                renderResults();
+            } else {
+                document.getElementById('setup-section').classList.remove('hidden');
+                document.getElementById('results-section').classList.add('hidden');
+                renderSetup();
+            }
+        }
+
+        function renderSetup() {
+            const count = state.participants.length;
+            document.getElementById('participant-count').textContent = `${count} ${count === 1 ? 'pessoa' : 'pessoas'}`;
+
+            // Lista de participantes
+            const listEl = document.getElementById('participants-list');
+            if (count === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-6 px-4 rounded-2xl bg-cream border border-dashed border-stone-200 text-stone-400 text-sm">
+                        Ainda não adicionaste participantes. Adiciona pelo menos 3 pessoas para começar.
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = state.participants.map(p => `
+                    <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-cream border border-stone-200/70">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-stone-800 text-sm sm:text-base truncate">${escapeHtml(p.name)}</p>
+                            <p class="text-xs text-stone-500 font-mono">${escapeHtml(p.formattedPhone)}</p>
+                        </div>
+                        <button onclick="removeParticipant('${p.id}')" title="Remover participante" class="p-2 rounded-xl text-stone-400 hover:text-crimson-600 hover:bg-crimson-50 transition-colors shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            // Selects de restrições
+            const optionsHtml = `<option value="">Selecionar pessoa...</option>` +
+                state.participants.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+            document.getElementById('res-a').innerHTML = optionsHtml;
+            document.getElementById('res-b').innerHTML = optionsHtml;
+
+            // Lista de restrições
+            const resListEl = document.getElementById('restrictions-list');
+            if (state.restrictions.length === 0) {
+                resListEl.innerHTML = '';
+            } else {
+                const getName = id => (state.participants.find(p => p.id === id) || {}).name || '?';
+                resListEl.innerHTML = state.restrictions.map((r, idx) => `
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50/70 border border-amber-200/60 text-xs sm:text-sm text-stone-700">
+                        <span><strong>${escapeHtml(getName(r.fromId))}</strong> não pode tirar <strong>${escapeHtml(getName(r.toId))}</strong></span>
+                        <button onclick="removeRestriction(${idx})" class="text-stone-400 hover:text-crimson-600 p-1 rounded-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderResults() {
+            const total = state.draw.length;
+            const sentCount = state.draw.filter(i => i.sent).length;
+            const pct = total > 0 ? Math.round((sentCount / total) * 100) : 0;
+
+            document.getElementById('res-event-title').textContent = state.event.name || 'Amigo Secreto';
+            document.getElementById('res-progress-text').textContent = `${sentCount} de ${total} mensagens enviadas`;
+            document.getElementById('res-progress-bar').style.width = `${pct}%`;
+
+            // Mostrar aviso se o URL base for file://
+            const base = state.event.baseUrl || getCleanCurrentUrl();
+            const localWarn = document.getElementById('local-file-warning');
+            if (base.startsWith('file://')) {
+                localWarn.classList.remove('hidden');
+            } else {
+                localWarn.classList.add('hidden');
+            }
+
+            const dispatchEl = document.getElementById('dispatch-list');
+            dispatchEl.innerHTML = state.draw.map((item, idx) => `
+                <div class="bg-white rounded-3xl p-5 shadow-card border ${item.sent ? 'border-emerald-200 bg-emerald-50/20' : 'border-stone-200/70'} transition-all">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-stone-800 text-base sm:text-lg truncate">${escapeHtml(item.name)}</h3>
+                            <p class="text-xs text-stone-500 font-mono">${escapeHtml(item.formattedPhone)}</p>
+                        </div>
+                        <button onclick="toggleSentStatus(${idx})" title="Clica para alternar o estado" class="px-3 py-1 rounded-full text-xs font-bold border transition-colors shrink-0 ${
+                            item.sent
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200/70'
+                                : 'bg-stone-100 text-stone-500 border-stone-200 hover:bg-stone-200/70'
+                        }">
+                            ${item.sent ? 'Enviado ✓' : 'Pendente'}
+                        </button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <button onclick="sendWhatsApp(${idx})" class="flex-1 py-3 px-4 rounded-xl bg-whatsapp hover:bg-whatsappDark active:scale-[0.98] text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                            <!-- Ícone Oficial WhatsApp SVG -->
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/></svg>
+                            <span>Enviar no WhatsApp</span>
+                        </button>
+                        <div class="flex gap-2">
+                            <button onclick="copySecretLink(${idx}, this)" class="flex-1 sm:flex-none py-3 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs sm:text-sm transition-colors">
+                                Copiar Link
+                            </button>
+                            <button onclick="copyFullMessage(${idx}, this)" class="flex-1 sm:flex-none py-3 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs sm:text-sm transition-colors">
+                                Copiar Mensagem
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 9. ECRÃ DE REVELAÇÃO & CONFETIS
+        // ==========================================
+        function showRevealView(payload, isPreview = false) {
+            document.getElementById('organizer-view').classList.add('hidden');
+            document.getElementById('reveal-view').classList.remove('hidden');
+
+            // Banner de pré-visualização
+            const previewBanner = document.getElementById('preview-banner');
+            if (isPreview) previewBanner.classList.remove('hidden');
+            else previewBanner.classList.add('hidden');
+
+            // Preencher dados
+            document.getElementById('rev-event-name').textContent = payload.e || 'Amigo Secreto';
+            document.getElementById('rev-giver-name').textContent = payload.g;
+            document.getElementById('rev-receiver-name').textContent = payload.r;
+
+            // Detalhes opcionais
+            const detailsBox = document.getElementById('rev-details-box');
+            const budgetRow = document.getElementById('rev-budget-row');
+            const notesRow = document.getElementById('rev-notes-row');
+
+            let hasDetails = false;
+            if (payload.b) {
+                document.getElementById('rev-budget').textContent = payload.b;
+                budgetRow.classList.remove('hidden');
+                hasDetails = true;
+            } else {
+                budgetRow.classList.add('hidden');
+            }
+
+            if (payload.n) {
+                document.getElementById('rev-notes').textContent = payload.n;
+                notesRow.classList.remove('hidden');
+                hasDetails = true;
+            } else {
+                notesRow.classList.add('hidden');
+            }
+
+            if (hasDetails) detailsBox.classList.remove('hidden');
+            else detailsBox.classList.add('hidden');
+
+            // Resetar estado do presente
+            document.getElementById('rev-closed-state').classList.remove('hidden');
+            document.getElementById('rev-opened-state').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        function revealSecretFriend() {
+            document.getElementById('rev-closed-state').classList.add('hidden');
+            document.getElementById('rev-opened-state').classList.remove('hidden');
+            launchConfetti();
+        }
+
+        function openPreviewMode() {
+            const mockPayload = {
+                g: 'Maria (Exemplo)',
+                r: 'João (Exemplo)',
+                e: state.event.name || 'Amigo Secreto de Natal',
+                b: state.event.budget || '20€',
+                n: state.event.notes || '24 de Dezembro'
+            };
+            showRevealView(mockPayload, true);
+        }
+
+        function exitRevealMode() {
+            // Limpar hash/query sem recarregar a página
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', getCleanCurrentUrl());
+            }
+            document.getElementById('reveal-view').classList.add('hidden');
+            document.getElementById('organizer-view').classList.remove('hidden');
+            renderView();
+        }
+
+        // Animação de Confetis em Canvas
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.classList.remove('hidden');
+
+            const resize = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            };
+            resize();
+
+            const colors = ['#b91c1c', '#143628', '#c89b3c', '#f59e0b', '#10b981', '#ffffff'];
+            const pieces = Array.from({ length: 110 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * -canvas.height * 0.6 - 20,
+                w: Math.random() * 9 + 5,
+                h: Math.random() * 5 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vx: (Math.random() - 0.5) * 3,
+                vy: Math.random() * 3.5 + 2.5,
+                rot: Math.random() * 360,
+                vRot: (Math.random() - 0.5) * 8
+            }));
+
+            let frame = 0;
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let active = false;
+
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vRot;
+                    if (p.y < canvas.height + 20) active = true;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+
+                frame++;
+                if (active && frame < 240) {
+                    requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    canvas.classList.add('hidden');
+                }
+            }
+            animate();
+        }
+
+        // ==========================================
+        // 10. MODAIS & TOASTS
+        // ==========================================
+        function openCodeModal() {
+            document.getElementById('manual-code-input').value = '';
+            document.getElementById('code-modal').classList.remove('hidden');
+            document.getElementById('manual-code-input').focus();
+        }
+
+        function closeCodeModal() {
+            document.getElementById('code-modal').classList.add('hidden');
+        }
+
+        function submitManualCode() {
+            let input = document.getElementById('manual-code-input').value.trim();
+            if (!input) return;
+
+            // Extrair código se o utilizador colou o link inteiro
+            if (input.includes('s=')) {
+                const match = input.match(/s=([^&\s]+)/);
+                if (match) input = decodeURIComponent(match[1]);
+            }
+
+            const payload = decodeSecretPayload(input);
+            if (payload) {
+                closeCodeModal();
+                showRevealView(payload, false);
+            } else {
+                showToast('Código inválido. Verifica se copiaste tudo corretamente.', 'error');
+            }
+        }
+
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetDraw() {
+            state.draw = null;
+            saveState();
+            closeResetModal();
+            renderView();
+            showToast('Sorteio reiniciado. Podes editar a lista e sortear novamente.', 'info');
+        }
+
+        function showDrawError(msg) {
+            const box = document.getElementById('draw-error-box');
+            document.getElementById('draw-error-msg').textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function hideDrawError() {
+            document.getElementById('draw-error-box').classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-crimson-600' : type === 'success' ? 'bg-pine-800' : 'bg-stone-800';
+            toast.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-lg text-sm font-medium text-center animate-pop pointer-events-auto`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ==========================================
+        // ARRANQUE DA APLICAÇÃO
+        // ==========================================
+        // 11. ANIMAÇÃO DE NEVE A CAIR NA PÁGINA
+        // ==========================================
+        let snowEnabled = true;
+        let snowAnimationId = null;
+
+        function initSnow() {
+            const canvas = document.getElementById('snow-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            // Criar flocos de neve com profundidade (tamanhos, velocidades e opacidades variados)
+            const flakeCount = width < 640 ? 45 : 80;
+            const flakes = Array.from({ length: flakeCount }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2.8 + 1.1,
+                speedY: Math.random() * 1.1 + 0.45,
+                speedX: (Math.random() - 0.5) * 0.4,
+                angle: Math.random() * Math.PI * 2,
+                opacity: Math.random() * 0.55 + 0.25
+            }));
+
+            function draw() {
+                if (!snowEnabled) {
+                    ctx.clearRect(0, 0, width, height);
+                    return;
+                }
+                ctx.clearRect(0, 0, width, height);
+
+                for (let i = 0; i < flakes.length; i++) {
+                    const f = flakes[i];
+                    f.angle += 0.015;
+                    f.y += f.speedY;
+                    f.x += Math.sin(f.angle) * 0.45 + f.speedX;
+
+                    if (f.y > height + 5) {
+                        f.y = -5;
+                        f.x = Math.random() * width;
+                    }
+                    if (f.x > width + 5) f.x = -5;
+                    if (f.x < -5) f.x = width + 5;
+
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                    ctx.fill();
+                }
+
+                snowAnimationId = requestAnimationFrame(draw);
+            }
+
+            draw();
+        }
+
+        function toggleSnow() {
+            snowEnabled = !snowEnabled;
+            const canvas = document.getElementById('snow-canvas');
+            const label = document.getElementById('snow-btn-label');
+
+            if (snowEnabled) {
+                canvas.classList.remove('hidden');
+                label.textContent = 'Neve: On';
+                initSnow();
+            } else {
+                if (snowAnimationId) cancelAnimationFrame(snowAnimationId);
+                canvas.classList.add('hidden');
+                label.textContent = 'Neve: Off';
+            }
+        }
+
+        // ==========================================
+        // ARRANQUE DA APLICAÇÃO
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initSnow();
+            loadState();
+            const isReveal = checkUrlForSecret();
+            if (!isReveal) {
+                renderView();
+            }
+        });
+
+        // Suporte a mudança de hash em tempo real
+        window.addEventListener('hashchange', () => {
+            checkUrlForSecret();
+        });
+    </script>
+</body>
+</html>
